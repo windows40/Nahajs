@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>آکادمی هنرهای تجسمی نقاش‌باشی</title>
+    
+    <!-- Dependencies -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap" rel="stylesheet">
+    
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0?dev",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client?dev",
+        "lucide-react": "https://esm.sh/lucide-react@0.469.0?dev&deps=react@18.2.0"
+      }
+    }
+    </script>
+
+    <style>
+      body {
+        font-family: 'Vazirmatn', sans-serif;
+        background-color: #050505;
+        color: #f8fafc;
+        overflow-x: hidden;
+      }
+      ::-webkit-scrollbar { width: 6px; }
+      ::-webkit-scrollbar-track { background: #0a0a0a; }
+      ::-webkit-scrollbar-thumb { background: linear-gradient(#b45309, #d97706); border-radius: 10px; }
+
+      .fade-in { animation: fadeIn 0.6s ease-out forwards; }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+      .gold-gradient {
+        background: linear-gradient(to bottom right, #fde68a, #f59e0b, #b45309);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .glass-card {
+        background: rgba(15, 15, 15, 0.8);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .luxury-shadow {
+        box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5), 0 0 20px rgba(180, 83, 9, 0.1);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="react,typescript" data-type="module">
+      import React, { useState, useEffect } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { 
+        LogOut, Plus, Image as ImageIcon, Video as VideoIcon, Eye, Trash2,
+        X, ArrowRight, Sparkles, User as UserIcon, Lock, 
+        Settings, RefreshCw, Share2, Copy, Check, CloudDownload
+      } from 'lucide-react';
+
+      const STORAGE_KEY_USERS = 'naghash_v4_users';
+      const STORAGE_KEY_POSTS = 'naghash_v4_posts';
+      const STORAGE_KEY_SESSION = 'naghash_v4_session';
+      const ADMIN_CREDENTIALS = { email: 'admin', password: 'shahrivar' };
+
+      const Button = ({ children, variant = 'gold', className = '', ...props }) => {
+        const variants = {
+          gold: "bg-amber-500 text-black shadow-[0_4px_0_#92400e] hover:bg-amber-400 active:translate-y-1 active:shadow-none",
+          secondary: "bg-slate-800 text-slate-300 shadow-[0_4px_0_#0f172a] hover:bg-slate-700 active:translate-y-1 active:shadow-none",
+          danger: "bg-red-900/40 text-red-400 border border-red-500/20 hover:bg-red-800"
+        };
+        return (
+          <button className={`px-6 py-3 rounded-2xl font-bold transition-all flex items-center justify-center gap-2 ${variants[variant]} ${className}`} {...props}>
+            {children}
+          </button>
+        );
+      };
+
+      const Input = ({ label, ...props }) => (
+        <div className="w-full mb-6">
+          <label className="block text-xs font-black text-slate-500 mb-2 uppercase tracking-widest">{label}</label>
+          <input className="w-full bg-[#0a0a0a] border-2 border-slate-800 rounded-2xl px-5 py-4 text-white focus:outline-none focus:border-amber-500/50 transition-all" {...props} />
+        </div>
+      );
+
+      function App() {
+        const [auth, setAuth] = useState({ isAuthenticated: false, user: null });
+        const [currentView, setCurrentView] = useState('landing');
+        const [posts, setPosts] = useState([]);
+        const [users, setUsers] = useState([]);
+        const [onlineCount, setOnlineCount] = useState(28);
+        const [showAdminModal, setShowAdminModal] = useState(false);
+        const [showSyncModal, setShowSyncModal] = useState(false);
+        const [syncCode, setSyncCode] = useState('');
+        const [isCopied, setIsCopied] = useState(false);
+
+        // Upload states
+        const [uploadType, setUploadType] = useState('image');
+        const [uploadTitle, setUploadTitle] = useState('');
+
+        useEffect(() => {
+          const u = localStorage.getItem(STORAGE_KEY_USERS);
+          const p = localStorage.getItem(STORAGE_KEY_POSTS);
+          const s = localStorage.getItem(STORAGE_KEY_SESSION);
+
+          if (u) setUsers(JSON.parse(u));
+          if (p) setPosts(JSON.parse(p));
+          if (s) {
+            setAuth({ isAuthenticated: true, user: JSON.parse(s) });
+            setCurrentView('dashboard');
+          }
+
+          const interval = setInterval(() => {
+            setOnlineCount(prev => Math.max(20, Math.min(55, prev + (Math.floor(Math.random() * 5) - 2))));
+          }, 4000);
+          return () => clearInterval(interval);
+        }, []);
+
+        const handleAuth = (e, type) => {
+          e.preventDefault();
+          const email = e.target.email.value.trim();
+          const pass = e.target.password.value;
+
+          if (type === 'login') {
+            if (email === ADMIN_CREDENTIALS.email && pass === ADMIN_CREDENTIALS.password) {
+              const admin = { name: 'مدیریت آکادمی', email, role: 'admin' };
+              setAuth({ isAuthenticated: true, user: admin });
+              localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(admin));
+              setCurrentView('dashboard');
+              return;
+            }
+            const user = users.find(u => u.email === email && u.password === pass);
+            if (user) {
+              setAuth({ isAuthenticated: true, user });
+              localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(user));
+              setCurrentView('dashboard');
+            } else alert('نام کاربری یا رمز عبور اشتباه است!');
+          } else {
+            const name = e.target.name.value;
+            if (users.some(u => u.email === email)) return alert('این ایمیل قبلاً ثبت شده!');
+            const newUser = { name, email, password: pass, role: 'student', joinDate: Date.now() };
+            const updatedUsers = [...users, newUser];
+            setUsers(updatedUsers);
+            localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(updatedUsers));
+            setAuth({ isAuthenticated: true, user: newUser });
+            localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(newUser));
+            setCurrentView('dashboard');
+          }
+        };
+
+        const handleFileUpload = (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const newPost = {
+              id: Math.random().toString(36).substr(2, 9),
+              type: uploadType,
+              title: uploadTitle || 'بدون عنوان',
+              data: reader.result,
+              createdAt: Date.now()
+            };
+            const updated = [newPost, ...posts];
+            setPosts(updated);
+            localStorage.setItem(STORAGE_KEY_POSTS, JSON.stringify(updated));
+            setShowAdminModal(false);
+            setUploadTitle('');
+          };
+          reader.readAsDataURL(file);
+        };
+
+        const generateSyncCode = () => {
+          const data = { users, posts };
+          const code = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+          setSyncCode(code);
+        };
+
+        const handleImport = () => {
+          const code = prompt('کد همگام‌سازی دریافتی از گوشی دیگر را وارد کنید:');
+          if (!code) return;
+          try {
+            const decoded = JSON.parse(decodeURIComponent(escape(atob(code))));
+            if (decoded.users && decoded.posts) {
+              setUsers(decoded.users);
+              setPosts(decoded.posts);
+              localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(decoded.users));
+              localStorage.setItem(STORAGE_KEY_POSTS, JSON.stringify(decoded.posts));
+              alert('دیتابیس با موفقیت همگام‌سازی شد! حالا می‌توانید وارد شوید.');
+            }
+          } catch (e) { alert('کد اشتباه است!'); }
+        };
+
+        if (currentView === 'landing') {
+          return (
+            <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
+              <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-amber-600/5 rounded-full blur-[120px]"></div>
+              <div className="relative z-10">
+                <div className="w-20 h-20 bg-amber-500 rounded-3xl flex items-center justify-center text-black font-black text-4xl mb-8 shadow-2xl mx-auto shadow-amber-500/20">ن</div>
+                <h1 className="text-6xl md:text-8xl font-black mb-6 gold-gradient tracking-tighter fade-in">آکادمی نقاش‌باشی</h1>
+                <p className="text-xl text-slate-500 mb-12 max-w-2xl mx-auto fade-in">آموزشگاه تخصصی هنرهای تجسمی. وارد حساب خود شوید یا از دیتابیس گوشی دیگر استفاده کنید.</p>
+                <div className="flex flex-col sm:flex-row gap-6 w-full max-w-md mx-auto fade-in">
+                  <Button onClick={() => setCurrentView('signup')} className="flex-1 py-5 text-xl">ثبت نام هنرجو <ArrowRight/></Button>
+                  <Button variant="secondary" onClick={() => setCurrentView('login')} className="flex-1 py-5 text-xl">ورود ادمین و هنرجو</Button>
+                </div>
+                <div className="mt-16 flex flex-col items-center gap-6 fade-in">
+                  <div className="flex items-center gap-3 px-6 py-2 bg-white/5 rounded-full border border-white/10">
+                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span className="text-slate-400 font-bold text-sm">{onlineCount} هنرمند آنلاین</span>
+                  </div>
+                  <button onClick={handleImport} className="text-amber-500 hover:underline flex items-center gap-2 font-bold text-sm">
+                    <RefreshCw className="w-4 h-4"/> دریافت دیتابیس از گوشی دیگر (Sync)
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        if (currentView === 'login' || currentView === 'signup') {
+          return (
+            <div className="min-h-screen bg-[#050505] flex items-center justify-center p-6">
+              <div className="w-full max-w-md glass-card p-10 rounded-[2.5rem] relative fade-in luxury-shadow">
+                <button onClick={() => setCurrentView('landing')} className="absolute left-8 top-8 text-slate-500 hover:text-white"><X/></button>
+                <h3 className="text-3xl font-black text-white mb-2">{currentView === 'login' ? 'ورود به حساب' : 'ایجاد حساب'}</h3>
+                <p className="text-slate-500 mb-10 text-sm">خوش آمدید، اطلاعات را وارد کنید</p>
+                <form onSubmit={(e) => handleAuth(e, currentView)}>
+                  {currentView === 'signup' && <Input label="نام و نام خانوادگی" name="name" placeholder="مثلاً: علی احمدی" required />}
+                  <Input label="ایمیل یا نام کاربری (admin)" name="email" placeholder="email@example.com / admin" required />
+                  <Input label="رمز عبور" name="password" type="password" placeholder="••••••••" required />
+                  <Button type="submit" className="w-full py-4 text-lg mt-4">{currentView === 'login' ? 'تایید و ورود' : 'ثبت نام نهایی'}</Button>
+                </form>
+                <p className="text-center mt-8 text-slate-500 text-sm">
+                  {currentView === 'login' ? 'حساب ندارید؟' : 'قبلاً عضو شده‌اید؟'} 
+                  <button onClick={() => setCurrentView(currentView === 'login' ? 'signup' : 'login')} className="text-amber-500 font-black mr-2">
+                    {currentView === 'login' ? 'ثبت نام' : 'ورود'}
+                  </button>
+                </p>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className="min-h-screen bg-[#050505] text-slate-100">
+            <nav className="sticky top-0 z-50 glass-card border-b border-white/5 px-8 py-5 flex justify-between items-center">
+              <div className="flex items-center gap-4">
+                 <div className="w-10 h-10 bg-amber-500 rounded-xl flex items-center justify-center text-black font-black">ن</div>
+                 <h1 className="text-xl font-black gold-gradient">آکادمی نقاش‌باشی</h1>
+              </div>
+              <div className="flex items-center gap-4">
+                 <button onClick={() => setShowSyncModal(true)} title="ارسال دیتابیس به گوشی دیگر" className="p-3 bg-slate-800 rounded-2xl text-amber-500 hover:scale-110 transition-all"><Share2/></button>
+                 <button onClick={() => { localStorage.removeItem(STORAGE_KEY_SESSION); setCurrentView('landing'); }} className="p-3 bg-red-900/20 text-red-500 rounded-2xl hover:bg-red-500/30 transition-all"><LogOut/></button>
+              </div>
+            </nav>
+
+            <main className="max-w-7xl mx-auto px-8 py-16">
+              <header className="flex flex-col md:flex-row justify-between items-end mb-16 gap-8">
+                <div>
+                  <h2 className="text-5xl font-black text-white mb-4">سلام، <span className="gold-gradient">{auth.user.name}</span></h2>
+                  <p className="text-slate-500 text-lg">به گالری خصوصی آکادمی خوش آمدید.</p>
+                </div>
+                {auth.user.role === 'admin' && (
+                  <Button onClick={() => setShowAdminModal(true)} className="!py-4 !px-8 text-lg"><Plus/> انتشار محتوای جدید</Button>
+                )}
+              </header>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+                {posts.length === 0 ? (
+                  <div className="col-span-full py-40 text-center border-2 border-dashed border-slate-800 rounded-[3rem] text-slate-600">
+                    <ImageIcon className="w-20 h-20 mx-auto mb-6 opacity-10" />
+                    <p className="text-xl font-bold">گالری فعلاً خالی است. ادمین به زودی آثار را منتشر می‌کند.</p>
+                  </div>
+                ) : (
+                  posts.map(post => (
+                    <div key={post.id} className="group glass-card rounded-[3rem] overflow-hidden hover:border-amber-500/30 transition-all duration-500 luxury-shadow">
+                      <div className="aspect-[4/5] bg-black relative">
+                         <img src={post.data} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-all" />
+                         <div className="absolute top-8 right-8 p-3 glass-card rounded-2xl text-amber-500">
+                            {post.type === 'image' ? <ImageIcon/> : <VideoIcon/>}
+                         </div>
+                      </div>
+                      <div className="p-10">
+                        <h3 className="text-2xl font-black text-white mb-6">{post.title}</h3>
+                        <div className="flex justify-between items-center border-t border-white/5 pt-8">
+                           <div className="flex items-center gap-2 text-slate-500">
+                              <Eye className="w-4 h-4 text-amber-500"/> {Math.floor(Math.random() * 100) + 50} بازدید
+                           </div>
+                           {auth.user.role === 'admin' && (
+                             <button onClick={() => {
+                               const updated = posts.filter(p => p.id !== post.id);
+                               setPosts(updated);
+                               localStorage.setItem(STORAGE_KEY_POSTS, JSON.stringify(updated));
+                             }} className="text-slate-600 hover:text-red-500 transition-colors"><Trash2/></button>
+                           )}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </main>
+
+            {/* Admin Add Modal */}
+            {showAdminModal && (
+              <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl flex items-center justify-center p-6">
+                <div className="w-full max-w-lg glass-card p-12 rounded-[3.5rem] relative luxury-shadow">
+                  <button onClick={() => setShowAdminModal(false)} className="absolute left-10 top-10 text-slate-500 hover:text-white"><X/></button>
+                  <h3 className="text-3xl font-black text-white mb-10">افزودن اثر هنری</h3>
+                  <div className="grid grid-cols-2 gap-4 mb-8">
+                    <button onClick={() => setUploadType('image')} className={`p-6 rounded-2xl border-2 transition-all ${uploadType === 'image' ? 'border-amber-500 text-amber-500' : 'border-slate-800 text-slate-600'}`}>تصویر</button>
+                    <button onClick={() => setUploadType('video')} className={`p-6 rounded-2xl border-2 transition-all ${uploadType === 'video' ? 'border-amber-500 text-amber-500' : 'border-slate-800 text-slate-600'}`}>ویدیو</button>
+                  </div>
+                  <Input label="عنوان اثر" value={uploadTitle} onChange={e => setUploadTitle(e.target.value)} placeholder="مثلاً: تکنیک آبرنگ..." />
+                  <div className="relative border-2 border-dashed border-slate-800 rounded-3xl p-12 text-center hover:border-amber-500/50 cursor-pointer">
+                    <input type="file" className="absolute inset-0 opacity-0 cursor-pointer" onChange={handleFileUpload} />
+                    <span className="text-slate-500 font-bold">📁 انتخاب فایل از حافظه</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Sync Modal (DATABASE) */}
+            {showSyncModal && (
+              <div className="fixed inset-0 z-[110] bg-black/98 backdrop-blur-3xl flex items-center justify-center p-6">
+                <div className="w-full max-w-xl glass-card p-12 rounded-[4rem] relative">
+                  <button onClick={() => setShowSyncModal(false)} className="absolute left-10 top-10 text-slate-500 hover:text-white"><X/></button>
+                  <h3 className="text-3xl font-black text-white mb-8 flex items-center gap-4"><Share2 className="text-amber-500"/> دیتابیس همگام‌سازی</h3>
+                  <p className="text-slate-400 text-lg leading-relaxed mb-10">
+                    برای اینکه عکس‌ها، فیلم‌ها و پسوردهای این گوشی را به گوشی دیگری منتقل کنید، کد زیر را تولید کرده و در گوشی دوم وارد کنید.
+                  </p>
+                  
+                  {!syncCode ? (
+                    <Button onClick={generateSyncCode} className="w-full py-5 text-xl"><RefreshCw/> تولید کد دیتابیس کلود</Button>
+                  ) : (
+                    <div className="space-y-6">
+                      <div className="bg-black p-5 rounded-3xl border border-white/5 break-all font-mono text-[10px] text-amber-500/50 max-h-40 overflow-y-auto leading-loose">
+                        {syncCode}
+                      </div>
+                      <Button onClick={() => { navigator.clipboard.writeText(syncCode); setIsCopied(true); setTimeout(() => setIsCopied(false), 2000); }} className="w-full py-5">
+                        {isCopied ? <Check/> : <Copy/>} {isCopied ? 'کپی شد!' : 'کپی کد برای گوشی دوم'}
+                      </Button>
+                      <p className="text-xs text-center text-slate-600 font-black uppercase tracking-widest">این کد تمام اطلاعات شما را جابجا می‌کند</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      const root = createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
